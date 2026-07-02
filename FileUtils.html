@@ -139,7 +139,16 @@ limitations under the License.
 
     closeDialog('dialog-upload');
     globalCodeName = globalPolygonsMap.keys().next().value;
-    populateLocationsMap();
+    try {
+      populateLocationsMap();
+    } catch (error) {
+      console.error(`Error in populateLocationsMap: ${error}`);
+      document.getElementById('uploadKmlBtn').disabled = false;
+      document.getElementById('upload-spinner').classList.remove('is-active');
+      alert(`Error processing map data: ${error.message}. ` +
+        `Check browser console (F12) for details.`);
+      return;
+    }
 
     drawAllPolygons(globalPolygonsMap);
     addMenuListItems(globalPolygonsMap.keys());
@@ -227,7 +236,7 @@ limitations under the License.
   }
 
   function parseCsvContent(object){
-    const csv = Papa.parse(object);
+    const csv = Papa.parse(object, { delimiter: ';', skipEmptyLines: true });
     globalPolygonsMap = mapCenterRadiusToNameAndCoordinates(csv);
     closeDialog('dialog-csv-upload');
 

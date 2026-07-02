@@ -72,11 +72,39 @@ limitations under the License.
   /* Select aka dropdown */
   function addMenuListItems(codenames) {
     const cityListSelect = document.getElementById('city-list-select');
+    cityListSelect.innerHTML = '';
     for (const codename of codenames) {
       let option = document.createElement('option');
       option.text = codename;
+      option.value = codename;
       cityListSelect.add(option);
     }
+  }
+
+  function hideEmptyStateBanner() {
+    const banner = document.getElementById('empty-state-banner');
+    if (banner) {
+      banner.classList.add('hidden');
+    }
+  }
+
+  const circleTypeToCol = {
+    largeCircle: 'large',
+    smallCircle: 'small',
+    thresholdCircle: 'threshold',
+    customCircle: 'custom',
+  };
+
+  function highlightSelectedColumn() {
+    const table = document.getElementById('targeting-info-table');
+    if (!table || !globalCodeName || !globalLocationsMap[globalCodeName]) {
+      return;
+    }
+    const selectedCol =
+      circleTypeToCol[globalLocationsMap[globalCodeName].selected];
+    table.querySelectorAll('[data-col]').forEach(el => {
+      el.classList.toggle('col-selected', el.dataset.col === selectedCol);
+    });
   }
 
   function updatedSelectedOptions(codename) {
@@ -85,6 +113,8 @@ limitations under the License.
   }
 
   function removeDisabledStatus() {
+    hideEmptyStateBanner();
+
     document.querySelectorAll('select').forEach(el => {
       el.disabled = false;
     });
@@ -106,6 +136,7 @@ limitations under the License.
   function updateSelectedCircleRadio() {
     const circleType = globalLocationsMap[globalCodeName].selected;
     document.getElementById(`${circleType}Radio`).checked = true;
+    highlightSelectedColumn();
   }
 
   // Called from Radio Button UI
@@ -113,6 +144,7 @@ limitations under the License.
     const circleType =
       document.querySelector('input[name="selectedTargeting"]:checked').value;
     globalLocationsMap[globalCodeName].selected = circleType;
+    highlightSelectedColumn();
   }
 
   /* Dialogs */
@@ -169,9 +201,12 @@ limitations under the License.
 
   function updateGlobalBusinessInnerHTML() {
     const bizCenter = getCenter(globalSquareCoords);
-    document.getElementById('text_under_map_business').innerHTML =
-      globalBusinessSize.toFixed(2) + ' km<sup>2</sup>';
-    document.getElementById('circle_center_coordinates').innerHTML =
+    const sizeEl = document.getElementById('text_under_map_business');
+    const coordEl = document.getElementById('circle_center_coordinates');
+    sizeEl.classList.remove('metric-placeholder');
+    coordEl.classList.remove('metric-placeholder');
+    sizeEl.innerHTML = globalBusinessSize.toFixed(2) + ' km<sup>2</sup>';
+    coordEl.innerHTML =
       `lat: ${bizCenter.lat.toFixed(6)}, lng: ${bizCenter.lng.toFixed(6)}`;
   }
 
@@ -193,7 +228,6 @@ limitations under the License.
     let wastePercent = circleData.wastePercent;
     let score = circleData.score;
 
-    document.getElementById('sliderRadius').MaterialSlider.change(radius);
     document.getElementById(`text_under_map_${circleType}_radius`).innerHTML =
       `${radius} km`;
     document.getElementById(`text_under_map_${circleType}_size`).innerHTML =
@@ -206,13 +240,27 @@ limitations under the License.
       wasteSize + ' km<sup>2</sup>';
     document.getElementById(`text_under_map_${circleType}_waste_percent`)
       .innerHTML = `${wastePercent}%`;
-    document.getElementById(`text_under_map_${circleType}_score`).innerHTML =
-      score;
+    const scoreEl =
+      document.getElementById(`text_under_map_${circleType}_score`);
+    scoreEl.innerHTML = score;
+    scoreEl.classList.remove('score-positive', 'score-negative');
+    if (score >= 0) {
+      scoreEl.classList.add('score-positive');
+    } else {
+      scoreEl.classList.add('score-negative');
+    }
 
     if (circleType == 'custom') {
-      // Update Custom Radius in Slider
+      const slider = document.getElementById('sliderRadius');
+      if (slider.MaterialSlider) {
+        slider.MaterialSlider.change(radius);
+      } else {
+        slider.value = radius;
+      }
       document.getElementById('radius').innerHTML = `${radius} km`;
-      document.getElementById('custom_circle_center').innerHTML =
+      const centerEl = document.getElementById('custom_circle_center');
+      centerEl.classList.remove('metric-placeholder');
+      centerEl.innerHTML =
         `lat: ${circleData.center.lat.toFixed(6)},` +
         ` lng: ${circleData.center.lng.toFixed(6)}`;
     }
